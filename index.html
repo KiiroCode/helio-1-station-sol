@@ -1,25 +1,25 @@
 <!DOCTYPE html>
 <!--
   =====================================================================
-   Station sol du CubeSat — page web à ouvrir dans Bluefy sur iPhone
+   Station sol d'HELIO-1 — page web à ouvrir dans Bluefy sur iPhone
   ---------------------------------------------------------------------
    Safari ne sait pas parler Bluetooth à une page web. Bluefy (App Store,
    gratuit) est un navigateur qui ajoute l'API « Web Bluetooth ».
    La page doit être servie en HTTPS : la publier sur GitHub Pages.
 
    Ce que fait la page :
-     - se connecte au CubeSat (bouton « Connecter ») ;
+     - se connecte à HELIO-1 (bouton « Connecter ») ;
      - reçoit la télémétrie 2 fois par seconde et l'affiche ;
      - envoie des commandes (déployer, replier, sortir du safe mode...) ;
      - lit et traduit le journal des événements.
 
-   La sécurité est du côté du CubeSat : cette page ne contient AUCUN
+   La sécurité est du côté d'HELIO-1 : cette page ne contient AUCUN
    secret. Au premier accès, iOS affiche sa fenêtre « Demande de
    jumelage Bluetooth » : il faut saisir le code affiché sur l'écran du
-   CubeSat (fenêtre ouverte par un appui court sur BOOT).
+   HELIO-1 (fenêtre ouverte par un appui court sur BOOT).
 
    Mode simulation : le bouton « Simulation » fait tourner un faux
-   CubeSat dans la page, pour tester l'interface sans matériel, dans
+   HELIO-1 dans la page, pour tester l'interface sans matériel, dans
    n'importe quel navigateur.
 
    Tout le format des données (UUID, octets de la télémétrie, codes des
@@ -31,7 +31,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Station sol CubeSat</title>
+<title>Station sol HELIO-1</title>
 <style>
   :root {
     --fond: #0b1020; --carte: #141b31; --bord: #26304f; --texte: #e6ebff; --doux: #8e9bc7;
@@ -137,7 +137,7 @@
 <!-- Journal -->
 <div class="carte">
   <div class="ligne" style="justify-content:space-between">
-    <h2 style="margin:0">Journal du CubeSat</h2>
+    <h2 style="margin:0">Journal d'HELIO-1</h2>
     <button id="btnJournal">Lire le journal</button>
   </div>
   <table id="journal"><tr><td class="lib">Pas encore lu.</td></tr></table>
@@ -179,18 +179,18 @@ const $ = (id) => document.getElementById(id);
 // =====================================================================
 //  2) État de la station
 // =====================================================================
-let appareil = null;          // le CubeSat (objet BluetoothDevice)
+let appareil = null;          // HELIO-1 (objet BluetoothDevice)
 let chrTelemetrie = null, chrCommande = null, chrJournal = null;
-let simulation = null;        // faux CubeSat quand on est en mode simulation
+let simulation = null;        // faux HELIO-1 quand on est en mode simulation
 let derniereTelemetrie = null;
 
 // Compteur anti-rejeu : on garde le dernier utilisé dans le navigateur,
-// et on se recale sur celui annoncé par le CubeSat dans la télémétrie.
-function lireCompteurLocal() { try { return parseInt(localStorage.getItem("cubesat_compteur") || "0", 10); } catch { return 0; } }
-function ecrireCompteurLocal(v) { try { localStorage.setItem("cubesat_compteur", String(v)); } catch {} }
+// et on se recale sur celui annoncé par HELIO-1 dans la télémétrie.
+function lireCompteurLocal() { try { return parseInt(localStorage.getItem("helio1_compteur") || "0", 10); } catch { return 0; } }
+function ecrireCompteurLocal(v) { try { localStorage.setItem("helio1_compteur", String(v)); } catch {} }
 function prochainCompteur() {
-  const cubesat = derniereTelemetrie ? derniereTelemetrie.dernierCompteur : 0;
-  return Math.max(lireCompteurLocal(), cubesat) + 1;
+  const embarque = derniereTelemetrie ? derniereTelemetrie.dernierCompteur : 0;
+  return Math.max(lireCompteurLocal(), embarque) + 1;
 }
 
 function message(texte) { $("messages").textContent = texte; }
@@ -275,7 +275,7 @@ function dessinerHorizon(roulis, tangage) {
   g.strokeStyle = "#fff"; g.lineWidth = 2;
   g.beginPath(); g.moveTo(-L, decalage); g.lineTo(L, decalage); g.stroke();
   g.restore();
-  // Maquette fixe au centre (le CubeSat)
+  // Maquette fixe au centre (HELIO-1)
   g.strokeStyle = "#ffc857"; g.lineWidth = 4;
   g.beginPath(); g.moveTo(L / 2 - 60, H / 2); g.lineTo(L / 2 - 15, H / 2); g.moveTo(L / 2 + 15, H / 2); g.lineTo(L / 2 + 60, H / 2); g.stroke();
   g.fillStyle = "#ffc857"; g.beginPath(); g.arc(L / 2, H / 2, 4, 0, 2 * Math.PI); g.fill();
@@ -343,7 +343,7 @@ async function connecter() {
     // Le navigateur affiche la liste des appareils qui annoncent NOTRE service.
     appareil = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID_SERVICE] }] });
     appareil.addEventListener("gattserverdisconnected", surDeconnexion);
-    $("etatLiaison").textContent = "Connexion à " + (appareil.name || "CubeSat") + "…";
+    $("etatLiaison").textContent = "Connexion à " + (appareil.name || "HELIO-1") + "…";
 
     const serveur = await appareil.gatt.connect();
     const service = await serveur.getPrimaryService(UUID_SERVICE);
@@ -352,12 +352,12 @@ async function connecter() {
     chrJournal    = await service.getCharacteristic(UUID_JOURNAL);
 
     // Première lecture : c'est ICI qu'iOS affiche la fenêtre « Demande de
-    // jumelage Bluetooth ». Le CubeSat ne garde aucune clé (pas de
+    // jumelage Bluetooth ». HELIO-1 ne garde aucune clé (pas de
     // bonding) : un code est demandé à CHAQUE connexion.
-    $("etatLiaison").textContent = "Appairage : saisir le code affiché sur le CubeSat (appui court sur BOOT pour l'obtenir)…";
+    $("etatLiaison").textContent = "Appairage : saisir le code affiché sur HELIO-1 (appui court sur BOOT pour l'obtenir)…";
     afficherTelemetrie(decoderTelemetrie(await chrTelemetrie.readValue()));
 
-    // Abonnement aux notifications : le CubeSat pousse sa télémétrie.
+    // Abonnement aux notifications : HELIO-1 pousse sa télémétrie.
     chrTelemetrie.addEventListener("characteristicvaluechanged", (ev) => afficherTelemetrie(decoderTelemetrie(ev.target.value)));
     await chrTelemetrie.startNotifications();
 
@@ -365,10 +365,10 @@ async function connecter() {
     $("btnDeconnecter").disabled = false;
   } catch (err) {
     // Erreurs typiques : appairage refusé ou code faux (« Insufficient
-    // authentication »), fenêtre d'appairage fermée, CubeSat hors de portée.
+    // authentication »), fenêtre d'appairage fermée, HELIO-1 hors de portée.
     $("etatLiaison").textContent = "Échec de la connexion.";
     message(err.message + " — Un code est demandé à chaque connexion : appui court sur BOOT, puis réessayer. " +
-            "Si iOS refuse sans demander de code : Réglages › Bluetooth › CubeSat › Oublier cet appareil.");
+            "Si iOS refuse sans demander de code : Réglages › Bluetooth › HELIO-1 › Oublier cet appareil.");
   }
 }
 
@@ -413,7 +413,7 @@ async function lireJournal() {
 }
 
 // =====================================================================
-//  7) Mode simulation : un faux CubeSat pour tester l'interface
+//  7) Mode simulation : un faux HELIO-1 pour tester l'interface
 // =====================================================================
 //  Il produit des octets EXACTEMENT au format du vrai, pour que le même
 //  code de décodage serve dans les deux cas.
@@ -477,7 +477,7 @@ function creerSimulation() {
 function demarrerSimulation() {
   deconnecter();
   simulation = creerSimulation();
-  $("etatLiaison").textContent = "Simulation : faux CubeSat (toucher le badge du mode pour provoquer un safe mode).";
+  $("etatLiaison").textContent = "Simulation : faux HELIO-1 (toucher le badge du mode pour provoquer un safe mode).";
   $("btnDeconnecter").disabled = false;
 }
 
