@@ -1,3 +1,23 @@
-# Station sol du CubeSat
+# CubeSat ground station
 
-Station sol du CubeSat. Ouvrir la page dans Bluefy sur iPhone. Le bouton Simulation permet de la tester sans le CubeSat.
+The ground station of a desk-sized CubeSat, in a single HTML page: live telemetry and commands over **Bluetooth Low Energy**, with no app to install and no server.
+
+**[Try it in your browser](https://kiirocode.github.io/cubesat-station-sol/)** and press **Simulation**: a fake CubeSat answers, no hardware needed. The interface is in French.
+
+<img src="docs/station.png" alt="Ground station in simulation mode: attitude, solar panels, health and commands" width="360">
+
+## What it does
+
+- **Attitude**: artificial horizon, roll and pitch.
+- **Solar panels**: angle and light level of each of the two panels, and how they are being pointed.
+- **Health**: battery, case open or closed, boot count, uptime.
+- **Commands**: deploy, fold, new light sweep, light tracking or virtual sun, leave safe mode.
+- **Log**: the last events recorded on board.
+
+## Security
+
+The link is part of the exercise. The CubeSat only accepts an encrypted and authenticated connection, paired with a 6-digit code shown on its own screen. Commands carry an anti-replay counter, displayed on the page.
+
+## With the real CubeSat
+
+Web Bluetooth does not exist in Safari: on an iPhone, open the page in the Bluefy browser, press **Connecter**, then type the code shown on the CubeSat. The other end is an ESP32-C3 with a motion sensor, two servo-driven panels and an OLED screen.
